@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Kids' Basketball Stat Counter</title>
+  <style>
+    body { font-family: system-ui, sans-serif; background:#f6f8fb; margin:0; padding:24px; }
+    h1 { margin-bottom: 8px; }
+    #players { display:flex; flex-wrap:wrap; gap:16px; margin-top:16px; }
+    .card { background:white; border-radius:12px; padding:16px; box-shadow:0 1px 6px rgba(0,0,0,.1); min-width:240px; }
+    .name { font-weight:600; margin-bottom:12px; }
+    .stat { display:flex; justify-content:space-between; margin-bottom:6px; }
+    button { margin-right:6px; margin-bottom:6px; padding:6px 10px; border-radius:6px; border:none; background:#2563eb; color:white; cursor:pointer; }
+    button.secondary { background:#94a3b8; }
+  </style>
+</head>
+<body>
+  <h1>Kids' Basketball Stat Counter</h1>
+  <form id="add-player-form">
+    <input id="player-name" placeholder="Player name" required />
+    <button type="submit">Add Player</button>
+    <button type="button" class="secondary" onclick="resetAll()">Reset All</button>
+  </form>
+
+  <div id="players"></div>
+
+  <script>
+    const statsPerPlayer = {};
+    const statTypes = [
+      { key: 'points', label: 'Points', delta: 1 },
+      { key: 'rebounds', label: 'Rebounds', delta: 1 },
+      { key: 'assists', label: 'Assists', delta: 1 },
+      { key: 'steals', label: 'Steals', delta: 1 },
+      { key: 'blocks', label: 'Blocks', delta: 1 }
+    ];
+
+    document.getElementById('add-player-form').addEventListener('submit', e => {
+      e.preventDefault();
+      const name = document.getElementById('player-name').value.trim();
+      if (!name || statsPerPlayer[name]) return;
+      statsPerPlayer[name] = Object.fromEntries(statTypes.map(s => [s.key, 0]));
+      document.getElementById('player-name').value = '';
+      renderPlayers();
+    });
+
+    function changeStat(name, statKey, amount) {
+      statsPerPlayer[name][statKey] = Math.max(0, statsPerPlayer[name][statKey] + amount);
+      renderPlayers();
+    }
+
+    function removePlayer(name) {
+      delete statsPerPlayer[name];
+      renderPlayers();
+    }
+
+    function resetAll() {
+      Object.keys(statsPerPlayer).forEach(name => {
+        statTypes.forEach(({ key }) => (statsPerPlayer[name][key] = 0));
+      });
+      renderPlayers();
+    }
+
+    function renderPlayers() {
+      const container = document.getElementById('players');
+      container.innerHTML = Object.entries(statsPerPlayer)
+        .map(([name, stats]) => `
+          <div class="card">
+            <div class="name">${name}</div>
+            ${statTypes.map(({ key, label }) => `
+              <div class="stat">
+                <span>${label}</span>
+                <span>${stats[key]}</span>
+              </div>`).join('')}
+            ${statTypes.map(({ key, label, delta }) => `
+              <button onclick="changeStat('${name}','${key}',${delta})">+${label.slice(0,1)}</button>`).join('')}
+            <button class="secondary" onclick="removePlayer('${name}')">Remove</button>
+          </div>
+        `).join('');
+    }
+  </script>
+</body>
+</html>
